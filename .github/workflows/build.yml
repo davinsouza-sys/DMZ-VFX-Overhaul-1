@@ -1,0 +1,39 @@
+
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Usa o Gradle instalado pela action; nao depende de gradle-wrapper.jar estar no repositorio.
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Build
+        run: gradle clean build --no-daemon --stacktrace
+
+      - name: Inspect jar
+        run: |
+          ls -l build/libs
+          unzip -l build/libs/DMZ_VFX_Overhaul_*.jar
+          unzip -p build/libs/DMZ_VFX_Overhaul_*.jar META-INF/mods.toml
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: DMZ_VFX_Overhaul
+          path: build/libs/DMZ_VFX_Overhaul_*.jar
+          if-no-files-found: error
